@@ -1,0 +1,2 @@
+import { router } from 'expo-router'; import { Screen } from '@/components/ui/Screen'; import { AppText } from '@/components/ui/AppText'; import { EntityForm } from '@/components/forms/EntityForm';
+export default function NewProject() { return <Screen><AppText muted>Projects keep related tasks together without adding busywork.</AppText><EntityForm kind="project" endpoint="/api/projects" onSaved={id => router.replace(`/projects/${id}`)} /></Screen>; }

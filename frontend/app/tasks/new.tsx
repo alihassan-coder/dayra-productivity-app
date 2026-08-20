@@ -1,0 +1,2 @@
+import { router } from 'expo-router'; import { Screen } from '@/components/ui/Screen'; import { AppText } from '@/components/ui/AppText'; import { EntityForm } from '@/components/forms/EntityForm';
+export default function NewTask() { return <Screen><AppText muted>Keep it simple. You can add projects, reminders, and more from the task afterward.</AppText><EntityForm kind="task" endpoint="/api/tasks" onSaved={id => router.replace(`/tasks/${id}`)} /></Screen>; }

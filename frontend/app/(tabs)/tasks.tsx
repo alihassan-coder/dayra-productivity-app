@@ -1,0 +1,19 @@
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { Screen } from '@/components/ui/Screen'; import { AppText } from '@/components/ui/AppText'; import { TaskRow } from '@/components/tasks/TaskRow'; import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States'; import { Button } from '@/components/ui/Button';
+import { useApiResource } from '@/hooks/useApiResource'; import { api, jsonBody } from '@/services/api'; import { useTheme } from '@/providers/ThemeProvider'; import { radius, spacing, type } from '@/constants/theme'; import type { Task, TaskStatus } from '@/types/models';
+import { toggleTaskCompletion } from '@/utils/tasks';
+const filters: Array<{ label: string; value: TaskStatus | 'all' }> = [{ label: 'Open', value: 'pending' }, { label: 'In progress', value: 'in_progress' }, { label: 'Blocked', value: 'blocked' }, { label: 'Done', value: 'completed' }, { label: 'All', value: 'all' }];
+export default function Tasks() {
+  const { colors } = useTheme(); const [filter, setFilter] = useState<TaskStatus | 'all'>('pending'); const [search, setSearch] = useState(''); const resource = useApiResource<Task[]>('/api/tasks');
+  const visible = useMemo(() => (resource.data ?? []).filter(t => (filter === 'all' || t.status === filter) && t.title.toLowerCase().includes(search.toLowerCase())), [resource.data, filter, search]);
+  const complete = async (task: Task) => { const previous = resource.data; resource.setData(toggleTaskCompletion(previous ?? [], task.id)); try { if (task.status === 'completed') await api(`/api/tasks/${task.id}`, { method: 'PATCH', body: jsonBody({ status: 'pending' }) }); else await api(`/api/tasks/${task.id}/complete`, { method: 'POST' }); } catch { resource.setData(previous); } };
+  return <Screen title="Tasks" eyebrow="Your next actions" refreshing={resource.loading} onRefresh={resource.reload} action={<Button title="Add" icon="add" variant="quiet" onPress={() => router.push('/tasks/new')} />}>
+    <View style={[styles.search, { backgroundColor: colors.surface, borderColor: colors.line }]}><Ionicons name="search" size={19} color={colors.inkMuted} /><TextInput value={search} onChangeText={setSearch} placeholder="Search tasks" placeholderTextColor={colors.inkMuted} style={[styles.input, { color: colors.ink }]} /></View>
+    <View style={styles.filters}>{filters.map(f => <Pressable key={f.value} onPress={() => setFilter(f.value)} style={[styles.chip, { backgroundColor: filter === f.value ? colors.ink : colors.surface, borderColor: filter === f.value ? colors.ink : colors.line }]}><AppText variant="caption" style={{ color: filter === f.value ? colors.canvas : colors.ink }}>{f.label}</AppText></Pressable>)}</View>
+    {resource.loading && !resource.data ? <LoadingState /> : resource.error ? <ErrorState message={resource.error} onRetry={resource.reload} /> : visible.length ? visible.map(task => <TaskRow key={task.id} task={task} onComplete={t => void complete(t)} />) : <EmptyState icon="checkmark-done-outline" title={search ? 'No matching tasks' : 'A clear list'} body={search ? 'Try a different search or filter.' : 'Nothing here right now. Capture what matters when it comes to mind.'} actionLabel="Add a task" onAction={() => router.push('/tasks/new')} />}
+  </Screen>;
+}
+const styles = StyleSheet.create({ search: { height: 48, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.md, paddingHorizontal: spacing.md, gap: spacing.sm }, input: { ...type.body, flex: 1 }, filters: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }, chip: { borderRadius: radius.pill, borderWidth: 1, paddingVertical: 8, paddingHorizontal: 12 } });

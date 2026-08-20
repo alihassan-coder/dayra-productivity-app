@@ -1,0 +1,2 @@
+import { router } from 'expo-router'; import { Screen } from '@/components/ui/Screen'; import { AppText } from '@/components/ui/AppText'; import { EntityForm } from '@/components/forms/EntityForm';
+export default function NewGoal() { return <Screen><AppText muted>A goal is an outcome, not a long list. Dayra can help break it into meaningful next steps.</AppText><EntityForm kind="goal" endpoint="/api/goals" onSaved={id => router.replace(`/goals/${id}`)} /></Screen>; }
